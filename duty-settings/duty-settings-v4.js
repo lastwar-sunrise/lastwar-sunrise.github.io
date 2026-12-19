@@ -35,6 +35,8 @@ for (const l of SunriseLocale.extra) {
   const fmt=new Intl.DateTimeFormat(l,{weekday:"long",timeZone:"UTC"});
   dayNames[l]=Array.from({length:7},(_,i)=>fmt.format(new Date(Date.UTC(2026,11,14+i))));
 }
+const unknownActors={"zh-CN":"未知账号","zh-HK":"未知帳號","th":"ไม่ทราบบัญชี","id":"Akun tidak dikenal","ms":"Akaun tidak diketahui","fil":"Hindi kilalang account","hi":"अज्ञात खाता","ur":"نامعلوم اکاؤنٹ","ta":"தெரியாத கணக்கு","tr":"Bilinmeyen hesap","my":"မသိသောအကောင့်"};
+for(const [language,name] of Object.entries(unknownActors)){if(labels[language])labels[language].unknownActor=name;}
 const lang=()=>{const l=(window.i18next&&i18next.language)||localStorage.getItem("sunriseLanguage")||"zh-TW";return labels[l]?l:"en"};
 const t=k=>labels[lang()][k]||labels.en[k]||k;
 function mondayOf(key){
