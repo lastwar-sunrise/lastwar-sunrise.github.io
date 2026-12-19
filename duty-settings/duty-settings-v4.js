@@ -37,6 +37,7 @@ for (const l of SunriseLocale.extra) {
 }
 const unknownActors={"zh-CN":"未知账号","zh-HK":"未知帳號","th":"ไม่ทราบบัญชี","id":"Akun tidak dikenal","ms":"Akaun tidak diketahui","fil":"Hindi kilalang account","hi":"अज्ञात खाता","ur":"نامعلوم اکاؤنٹ","ta":"தெரியாத கணக்கு","tr":"Bilinmeyen hesap","my":"မသိသောအကောင့်"};
 for(const [language,name] of Object.entries(unknownActors)){if(labels[language])labels[language].unknownActor=name;}
+for(const value of Object.values(labels))value.unknownActor="—";
 const lang=()=>{const l=(window.i18next&&i18next.language)||localStorage.getItem("sunriseLanguage")||"zh-TW";return labels[l]?l:"en"};
 const t=k=>labels[lang()][k]||labels.en[k]||k;
 function mondayOf(key){
@@ -178,11 +179,11 @@ async function renderLogs(){
  const [r,q,activity]=await Promise.all([
   db.from("train_assignment_events").select("id,member_id,event_type,reason,event_at,actor_id,details").eq("train_week_id",weekId).order("event_at",{ascending:false}).limit(100),
   db.from("train_member_restrictions").select("member_id,reason,started_at,eligible_again_at,note").gt("eligible_again_at",new Date().toISOString()).order("eligible_again_at"),
-  state.canEdit?db.rpc("get_r4_activity"):Promise.resolve({data:[]})
+  state.canEdit?db.rpc("get_r4_member_names"):Promise.resolve({data:[]})
  ]);
  if(!current())return;
- const accounts=new Map((activity.data||[]).map(x=>[String(x.user_id),x.account_name]));
- const actorName=id=>!id?"—":accounts.get(String(id))||t("unknownActor");
+ const memberNames=new Map((activity.data||[]).map(x=>[String(x.user_id),x.member_name]));
+ const actorName=id=>!id?"—":memberNames.get(String(id))||t("unknownActor");
  if(r.error){$("eventLog").textContent=t("noLog")}else{
   const rows=r.data||[];
   $("eventLog").innerHTML=rows.length?"<div class='table-scroll'><table><thead><tr><th>"+t("time")+"</th><th>"+t("member")+"</th><th>"+t("event")+"</th><th>"+t("reason")+"</th><th>"+t("actor")+"</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+escapeHtml(new Date(x.event_at).toLocaleString())+"</td><td>"+escapeHtml((memberName(x.member_id)||"—")+((x.event_type==="replacement"||x.event_type==="swap")&&x.details&&(x.details.replacement_member_id||x.details.swapped_with_member_id)?" → "+(memberName(x.details.replacement_member_id||x.details.swapped_with_member_id)||"—"):""))+"</td><td>"+escapeHtml(t(x.event_type)||x.event_type)+"</td><td>"+escapeHtml(x.reason||"")+"</td><td>"+escapeHtml(actorName(x.actor_id))+"</td></tr>").join("")+"</tbody></table></div>":t("noLog");
