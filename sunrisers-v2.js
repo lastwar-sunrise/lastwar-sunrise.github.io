@@ -14,7 +14,7 @@ function GetV2Language(){return window.i18next&&i18next.language?i18next.languag
 function GetV2Text(){return V2Text[GetV2Language()]||V2Text.en;}
 function GetTaiwanNow(){const now=new Date();return new Date(now.getTime()+now.getTimezoneOffset()*60000+8*3600000);}
 function GetLogicDate(){const now=GetTaiwanNow(),logicDate=new Date(now);if(now.getHours()<10)logicDate.setDate(logicDate.getDate()-1);return new Date(logicDate.getFullYear(),logicDate.getMonth(),logicDate.getDate());}
-function GetDutyWeekStart(date){const result=new Date(date),day=result.getDay();result.setDate(result.getDate()+(day===0?-6:1-day));result.setHours(10,0,0,0);if(date<result)result.setDate(result.getDate()-7);return result;}
+function GetDutyWeekStart(date){const result=new Date(date),day=result.getDay();result.setDate(result.getDate()+(day===0?-6:1-day));result.setHours(10,0,0,0);return result;}
 function ToDateKey(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 
 async function LoadDuty(){
@@ -29,7 +29,7 @@ async function LoadDuty(){
             if(settingsResult.error)throw settingsResult.error;
             const settings=settingsResult.data;
             if(settings&&Array.isArray(settings.rotation_groups)&&settings.rotation_groups.length>0){
-                const anchor=new Date(settings.anchor_week+"T10:00:00"),weeks=Math.floor((GetDutyWeekStart(GetTaiwanNow())-anchor)/604800000),groups=settings.rotation_groups,index=((weeks%groups.length)+groups.length)%groups.length;
+                const weeks=Math.round((Date.parse(weekStart+"T00:00:00Z")-Date.parse(settings.anchor_week+"T00:00:00Z"))/604800000),groups=settings.rotation_groups,index=((weeks%groups.length)+groups.length)%groups.length;
                 memberIds=groups[index];
             }
         }
@@ -42,42 +42,66 @@ async function LoadDuty(){
     }catch(error){console.error("LoadDuty failed:",error);dutyElement.textContent="讀取失敗";}
 }
 
-function FormatTrainDate(date){const weekday=date.toLocaleDateString(GetV2Language(),{weekday:"long"});return (date.getMonth()+1)+"/"+date.getDate()+"（"+weekday+"）";}
-
-async function LoadTrain(){
-    const trainElement=document.getElementById("trainDriver");
-    try{
-        const now=GetTaiwanNow(),currentWeek=ToDateKey(GetDutyWeekStart(now)),logicDate=new Date(now);
-        if(now.getHours()<10)logicDate.setDate(logicDate.getDate()-1);
-        const dayOfWeek=logicDate.getDay(),slotIndex=dayOfWeek===0?6:dayOfWeek-1,dateLabel=FormatTrainDate(logicDate);
-        const overrideResult=await V2Supabase.from("train_schedule_overrides").select("member_ids,mvp_member_id,mvp_position").eq("week_start",currentWeek).maybeSingle();
-        if(overrideResult.error)throw overrideResult.error;
-        const override=overrideResult.data||null;
-        let schedule=override&&Array.isArray(override.member_ids)?override.member_ids.map(Number):null;
-        const mvpMemberId=override&&override.mvp_member_id!==null?Number(override.mvp_member_id):null;
-        let mvpPosition=override&&Number.isInteger(override.mvp_position)?override.mvp_position:null;
-        if(mvpPosition===null&&mvpMemberId!==null&&schedule&&schedule.length===7)mvpPosition=schedule.lastIndexOf(mvpMemberId);
-
-        if(!schedule||![6,7].includes(schedule.length)){
-            const weekResult=await V2Supabase.from("train_weeks").select("id").eq("week_start",currentWeek).eq("status","completed").maybeSingle();
-            if(weekResult.error)throw weekResult.error;
-            if(!weekResult.data){trainElement.textContent="-";return;}
-            const result=await V2Supabase.from("train_draw_results").select("member_id,draw_order").eq("train_week_id",weekResult.data.id).order("draw_order",{ascending:true});
-            if(result.error)throw result.error;
-            schedule=(result.data||[]).map(row=>Number(row.member_id));
-            mvpPosition=null;
-        }
-
-        if(slotIndex===6&&schedule.length===6){trainElement.textContent="MVP\n"+dateLabel;return;}
-        if(schedule.length<slotIndex+1){trainElement.textContent="-";return;}
-        const memberId=Number(schedule[slotIndex]);
-        const memberResult=await V2Supabase.from("members").select("game_name").eq("id",memberId).maybeSingle();
-        if(memberResult.error)throw memberResult.error;
-        if(!memberResult.data){trainElement.textContent="-";return;}
-        const suffix=mvpPosition===slotIndex?" (MVP)":"";
-        trainElement.textContent=memberResult.data.game_name+suffix+"\n"+dateLabel;
-    }catch(error){console.error("LoadTrain failed:",error);trainElement.textContent="讀取失敗";}
+function GetTaipeiTrainDateKey(now=new Date()){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+    const part=k=>parts.find(p=>p.type===k).value;
+    return part("year")+"-"+part("month")+"-"+part("day");
 }
+
+function GetTrainMonday(dateKey){
+    const date=new Date(dateKey+"T00:00:00Z");
+    date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+    return date.toISOString().slice(0,10);
+}
+
+const TrainScheduleText={
+    "zh-TW":{empty:"尚未排班",failed:"讀取失敗"},
+    en:{empty:"No train schedule",failed:"Unable to load"},
+    vi:{empty:"Chưa xếp lịch",failed:"Không thể tải"},
+    ja:{empty:"予定未設定",failed:"読み込みに失敗しました"}
+};
+let TrainLoadSequence=0;
+let LastTrainDateKey="";
+async function LoadTrain(){
+    const element=document.getElementById("trainDriver");
+    if(!element)return;
+    const seq=++TrainLoadSequence,dateKey=GetTaipeiTrainDateKey(),week=GetTrainMonday(dateKey);
+    const text=TrainScheduleText[GetV2Language()]||TrainScheduleText.en;
+    LastTrainDateKey=dateKey;
+    const current=()=>seq===TrainLoadSequence&&dateKey===GetTaipeiTrainDateKey();
+    try{
+        const weekResult=await V2Supabase.from("train_weeks").select("id").eq("week_start",week).maybeSingle();
+        if(weekResult.error)throw weekResult.error;
+        if(!current())return;
+        element.style.whiteSpace="pre-line";
+        if(!weekResult.data){element.textContent=text.empty;return;}
+        const result=await V2Supabase.from("train_schedule_assignments")
+            .select("slot_no,member_id,scheduled_start,scheduled_end")
+            .eq("train_week_id",weekResult.data.id).eq("service_date",dateKey).order("slot_no");
+        if(result.error)throw result.error;
+        if(!current())return;
+        const slots=result.data||[];
+        if(!slots.length){element.textContent=text.empty;return;}
+        const ids=[...new Set(slots.map(s=>s.member_id))];
+        const members=await V2Supabase.from("members").select("id,game_name").in("id",ids);
+        if(members.error)throw members.error;
+        if(!current())return;
+        const names=new Map((members.data||[]).map(m=>[String(m.id),m.game_name]));
+        const dateLabel=new Intl.DateTimeFormat(GetV2Language(),{timeZone:"UTC",weekday:"long",month:"numeric",day:"numeric"}).format(new Date(dateKey+"T00:00:00Z"));
+        const lines=slots.map(slot=>{
+            const start=String(slot.scheduled_start||"").slice(0,5),end=String(slot.scheduled_end||"").slice(0,5);
+            return start+"–"+end+" · "+(names.get(String(slot.member_id))||"—");
+        });
+        element.textContent=[dateLabel,...lines].join("\n");
+    }catch(error){
+        if(current()){console.error("LoadTrain failed:",error);element.textContent=text.failed;}
+    }
+}
+function RefreshTrainDate(){
+    if(GetTaipeiTrainDateKey()!==LastTrainDateKey)LoadTrain();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)RefreshTrainDate();});
+setInterval(RefreshTrainDate,60000);
 
 function RenderStrategy(){
     const text=GetV2Text(),logicZero=GetLogicDate();
