@@ -1,5 +1,7 @@
 "use strict";
 
+const DefaultTrainDrawCount = 10;
+
 const SupabaseClient = window.supabase.createClient(
     SupabaseUrl,
     SupabasePublishableKey
@@ -488,8 +490,8 @@ await LoadDrawResults();
 }
 
 async function CreateTrainWeek(weekStart) {
-    const drawCount =
-        ParseDrawCount();
+    const drawCount = DefaultTrainDrawCount;
+    WeekDrawCountInput.value = String(drawCount);
 
     const result =
         await SupabaseClient
@@ -869,6 +871,7 @@ function UpdateWeekDisplay() {
 }
 
 function ResetWeekDisplay() {
+    WeekDrawCountInput.value = String(DefaultTrainDrawCount);
     CurrentWeekText.textContent =
         "尚未載入";
 

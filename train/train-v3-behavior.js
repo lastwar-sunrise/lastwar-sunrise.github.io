@@ -138,7 +138,7 @@
     }
 
     document.addEventListener("DOMContentLoaded",function(){
-        drawCountInput.value="10";
+        drawCountInput.value=String(DefaultTrainDrawCount);
 
         weekInput.addEventListener("change",function(){
             const monday=normalizeToMonday(this.value);
