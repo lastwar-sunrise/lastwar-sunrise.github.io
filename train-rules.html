@@ -137,4 +137,5 @@ const ids=["back","pageTitle","pageDesc","advanceNote","mail1Title","subject1","
 function setLanguage(language){const key=content[language]?language:"en";const t=content[key];document.documentElement.lang=key;document.getElementById("lang").value=key;localStorage.setItem("sunriseLanguage",key);localStorage.setItem("sunriseLanguageChosen","1");document.getElementById("back").textContent=t.back;document.getElementById("pageTitle").textContent=t.title;document.getElementById("pageDesc").textContent=t.desc;document.getElementById("advanceNote").textContent=t.advance;document.getElementById("mail1Title").textContent=t.mail1;document.getElementById("subject1").textContent=t.subject1;document.getElementById("body1").innerHTML=t.body1;document.getElementById("mail2Title").textContent=t.mail2;document.getElementById("subject2").textContent=t.subject2;document.getElementById("body2").innerHTML=t.body2;document.getElementById("footer").textContent=t.footer;}
 const saved=localStorage.getItem("sunriseLanguage");setLanguage(content[saved]?saved:"en");document.getElementById("lang").addEventListener("change",function(){setLanguage(this.value);});
 })();
-</script></body></html>
+</script><script src="shared/site-activity.js?v=20261220-1"></script>
+</body></html>

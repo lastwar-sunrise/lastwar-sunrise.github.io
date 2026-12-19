@@ -1,6 +1,7 @@
 "use strict";
 
 const V2Supabase = window.supabase.createClient(SupabaseUrl, SupabasePublishableKey);
+window.SunrisePresenceClient=V2Supabase;
 
 const V2Text = {
     "zh-TW": {period:"時段",zone:"戰區",red:"🔴 紅星隱密任務",yes:"有任務",no:"無任務",today:"派出當日任務",saved:"派出已保留任務",save:"保留至週六",dispatchAll:"週六集中派出（含本日任務）",dispatchSaved:"週六派出已保留任務（有則派出）",missionRule:"隱密任務最多可保留 3 個；週日至週五有任務時先保留，週六集中派出可用任務（最多 3 個）。",truck:"🚚 貨車",ur:"限 UR",ssr:"優先 SSR 再 UR",event:"✨ 事件",zombie:"🧟 殭屍入侵",boss:"👹 狂暴首領(國會周圍)",vanguard:"👨‍🏫 先鋒教官",doomsday:"🌋 末日降臨(打3隻阿胖)",none:"無特殊大型活動",drill:"⚔️ 聯盟軍演",note:"📝 備註",exp:"需要打完遠征",shop:"購買商店物品",radar:"存雷達",mine:"晚上挖礦到隔天10點(不能離開礦點)",on:"護盾 ON (GMT+8 10:00)",off:"護盾 OFF (GMT+8 10:00)",noDuty:"暫無設定"},
@@ -136,20 +137,40 @@ const R4ActivityLabels={
 };
 Object.assign(R4ActivityLabels,{"zh-CN":{"title":"R4 活动记录","account":"账号","login":"最后登录","maintenance":"最后维护","zone":"时间均为 UTC+8","signIn":"请以 R4 / Admin 账号登录后查看。","link":"前往内务登录","loading":"加载中…","failed":"活动记录读取失败。","history":"旧数据仅显示可追溯的维护时间。"},"zh-HK":{"title":"R4 活動紀錄","account":"帳號","login":"最後登入","maintenance":"最後維護","zone":"時間均為 UTC+8","signIn":"請以 R4 / Admin 帳號登入後查看。","link":"前往內務登入","loading":"載入中…","failed":"活動紀錄讀取失敗。","history":"舊資料僅顯示可追溯的維護時間。"},"th":{"title":"ประวัติกิจกรรม R4","account":"บัญชี","login":"เข้าสู่ระบบล่าสุด","maintenance":"แก้ไขล่าสุด","zone":"เวลาทั้งหมดเป็น UTC+8","signIn":"เข้าสู่ระบบด้วยบัญชี R4 / Admin เพื่อดู","link":"ไปยังหน้าเข้าสู่ระบบภายใน","loading":"กำลังโหลด…","failed":"ไม่สามารถโหลดประวัติกิจกรรมได้","history":"แสดงเวลาแก้ไขย้อนหลังเมื่อมีข้อมูลระบุผู้แก้ไข"},"id":{"title":"Aktivitas R4","account":"Akun","login":"Login terakhir","maintenance":"Perubahan terakhir","zone":"Semua waktu UTC+8","signIn":"Masuk sebagai R4 / Admin untuk melihat.","link":"Ke halaman login internal","loading":"Memuat…","failed":"Aktivitas gagal dimuat.","history":"Waktu perubahan lama ditampilkan jika pelakunya dapat diketahui."},"ms":{"title":"Aktiviti R4","account":"Akaun","login":"Log masuk terakhir","maintenance":"Penyelenggaraan terakhir","zone":"Semua masa UTC+8","signIn":"Log masuk sebagai R4 / Admin untuk melihat.","link":"Ke halaman log masuk dalaman","loading":"Memuatkan…","failed":"Aktiviti gagal dimuatkan.","history":"Masa penyelenggaraan lama dipaparkan jika akaun dapat dikenal pasti."},"fil":{"title":"Aktibidad ng R4","account":"Account","login":"Huling pag-login","maintenance":"Huling pagbabago","zone":"Lahat ng oras ay UTC+8","signIn":"Mag-login bilang R4 / Admin para makita.","link":"Pumunta sa internal na pag-login","loading":"Naglo-load…","failed":"Hindi ma-load ang aktibidad.","history":"Ipinapakita ang lumang oras ng pagbabago kapag matukoy ang gumawa."},"hi":{"title":"R4 गतिविधि","account":"खाता","login":"अंतिम लॉगिन","maintenance":"अंतिम रखरखाव","zone":"सभी समय UTC+8 में हैं","signIn":"देखने के लिए R4 / Admin के रूप में लॉगिन करें।","link":"आंतरिक लॉगिन पर जाएँ","loading":"लोड हो रहा है…","failed":"गतिविधि लोड नहीं हो सकी।","history":"पुराने रखरखाव का समय तभी दिखता है जब खाता ज्ञात हो।"},"ur":{"title":"R4 سرگرمی","account":"اکاؤنٹ","login":"آخری لاگ اِن","maintenance":"آخری ترمیم","zone":"تمام اوقات UTC+8 میں ہیں","signIn":"دیکھنے کے لیے R4 / Admin کے طور پر لاگ اِن کریں۔","link":"اندرونی لاگ اِن پر جائیں","loading":"لوڈ ہو رہا ہے…","failed":"سرگرمی لوڈ نہیں ہو سکی۔","history":"پرانے ریکارڈ میں ترمیم کا وقت صرف معلوم اکاؤنٹ کے لیے دکھایا جاتا ہے۔"},"ta":{"title":"R4 செயல்பாடு","account":"கணக்கு","login":"கடைசி உள்நுழைவு","maintenance":"கடைசி மாற்றம்","zone":"அனைத்து நேரங்களும் UTC+8","signIn":"காண R4 / Admin ஆக உள்நுழையவும்.","link":"உள் உள்நுழைவுக்குச் செல்லவும்","loading":"ஏற்றப்படுகிறது…","failed":"செயல்பாட்டை ஏற்ற முடியவில்லை.","history":"பழைய பதிவுகளில் மாற்றிய கணக்கு தெரிந்தால் மட்டும் நேரம் காட்டப்படும்."},"tr":{"title":"R4 Etkinliği","account":"Hesap","login":"Son giriş","maintenance":"Son değişiklik","zone":"Tüm saatler UTC+8","signIn":"Görüntülemek için R4 / Admin olarak giriş yapın.","link":"İç giriş sayfasına git","loading":"Yükleniyor…","failed":"Etkinlik yüklenemedi.","history":"Eski değişiklikler yalnızca işlem yapan hesap belirlenebiliyorsa gösterilir."},"my":{"title":"R4 လုပ်ဆောင်မှုမှတ်တမ်း","account":"အကောင့်","login":"နောက်ဆုံးဝင်ရောက်ချိန်","maintenance":"နောက်ဆုံးပြင်ဆင်ချိန်","zone":"အချိန်အားလုံး UTC+8 ဖြစ်သည်","signIn":"ကြည့်ရန် R4 / Admin အဖြစ် ဝင်ရောက်ပါ။","link":"အတွင်းပိုင်း အကောင့်ဝင်ရန် သွားပါ","loading":"ဖွင့်နေသည်…","failed":"မှတ်တမ်းကို ဖွင့်၍မရပါ။","history":"ယခင်ပြင်ဆင်ချိန်ကို လုပ်ဆောင်သူသိရှိမှသာ ပြသပါသည်။"}});
 for(const labels of Object.values(R4ActivityLabels))labels.account="ID";
+const R4PresenceText={
+    "zh-TW":["最後活動","登入後瀏覽網站會記錄活動時間，頁面可見時約每 5 分鐘更新。"],
+    en:["Last activity","While signed in, browsing records activity time about every 5 minutes when the page is visible."],
+    vi:["Hoạt động gần nhất","Khi đã đăng nhập, thời gian hoạt động được cập nhật khoảng 5 phút một lần khi trang đang hiển thị."],
+    ja:["最終アクティビティ","ログイン中はページ表示時に活動時刻を記録し、表示中は約5分ごとに更新します。"],
+    "zh-CN":["最后活动","登录后浏览网站会记录活动时间，页面可见时约每 5 分钟更新。"],
+    "zh-HK":["最後活動","登入後瀏覽網站會記錄活動時間，頁面可見時約每 5 分鐘更新。"],
+    th:["กิจกรรมล่าสุด","เมื่อเข้าสู่ระบบ เวลาที่ใช้งานจะอัปเดตประมาณทุก 5 นาทีขณะหน้าเว็บแสดงอยู่"],
+    id:["Aktivitas terakhir","Saat masuk, waktu aktivitas diperbarui sekitar setiap 5 menit selama halaman terlihat."],
+    ms:["Aktiviti terakhir","Apabila log masuk, masa aktiviti dikemas kini kira-kira setiap 5 minit semasa halaman dipaparkan."],
+    fil:["Huling aktibidad","Kapag naka-sign in, ina-update ang oras ng aktibidad kada 5 minuto habang nakikita ang pahina."],
+    hi:["अंतिम गतिविधि","लॉगिन के बाद पेज दिखाई देने पर गतिविधि का समय लगभग हर 5 मिनट में अपडेट होता है।"],
+    ur:["آخری سرگرمی","لاگ اِن ہونے پر صفحہ نظر آتے وقت سرگرمی کا وقت تقریباً ہر 5 منٹ میں اپ ڈیٹ ہوتا ہے۔"],
+    ta:["கடைசி செயல்பாடு","உள்நுழைந்த பின் பக்கம் தெரியும் போது செயல்பாட்டு நேரம் சுமார் 5 நிமிடங்களுக்கு ஒருமுறை புதுப்பிக்கப்படும்."],
+    tr:["Son etkinlik","Oturum açıkken sayfa görünür durumdaysa etkinlik zamanı yaklaşık 5 dakikada bir güncellenir."],
+    my:["နောက်ဆုံးလုပ်ဆောင်မှု","ဝင်ရောက်ထားစဉ် စာမျက်နှာမြင်ရပါက လုပ်ဆောင်ချိန်ကို ၅ မိနစ်ခန့်တိုင်း အပ်ဒိတ်လုပ်သည်။"]
+};
+for(const [language,values] of Object.entries(R4PresenceText)){
+    if(R4ActivityLabels[language]){R4ActivityLabels[language].login=values[0];R4ActivityLabels[language].presenceNote=values[1];}
+}
 let R4ActivitySequence=0;
 async function LoadR4Activity(){
     const byId=id=>document.getElementById(id),card=byId("r4ActivityCard");
     if(!card)return;
     const seq=++R4ActivitySequence;
     const labels=R4ActivityLabels[GetV2Language()]||R4ActivityLabels.en;
-    const notice=byId("r4ActivityNotice"),link=byId("r4ActivityLogin"),wrap=byId("r4ActivityWrap"),body=byId("r4ActivityBody"),history=byId("r4ActivityHistory");
+    const notice=byId("r4ActivityNotice"),link=byId("r4ActivityLogin"),wrap=byId("r4ActivityWrap"),body=byId("r4ActivityBody"),history=byId("r4ActivityHistory"),note=byId("r4PresenceNote");
     byId("r4ActivityTitle").textContent=labels.title;
     byId("r4ActivityZone").textContent=labels.zone;
     byId("r4AccountHeader").textContent=labels.account;
     byId("r4LoginHeader").textContent=labels.login;
     byId("r4MaintenanceHeader").textContent=labels.maintenance;
     link.textContent=labels.link;
-    body.replaceChildren();wrap.hidden=true;history.hidden=true;link.hidden=true;notice.textContent=labels.loading;
+    body.replaceChildren();wrap.hidden=true;history.hidden=true;note.hidden=true;link.hidden=true;notice.textContent=labels.loading;
     const current=()=>seq===R4ActivitySequence;
     try{
         const session=await V2Supabase.auth.getSession();
@@ -163,23 +184,38 @@ async function LoadR4Activity(){
         if(!profile.data||!["admin","r4"].includes(profile.data.role)){
             notice.textContent=labels.signIn;link.hidden=false;return;
         }
-        const result=await V2Supabase.rpc("get_r4_activity");
+        const result=await V2Supabase.rpc("get_r4_presence");
         if(result.error)throw result.error;
         if(!current())return;
+        const locale=GetV2Language();
+        const dateFormat=new Intl.DateTimeFormat(locale,{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+        const relative=new Intl.RelativeTimeFormat(locale,{numeric:"auto"});
         const format=value=>{
             if(!value)return "—";
             const date=new Date(value);
-            if(!Number.isFinite(date.getTime()))return "—";
-            return new Intl.DateTimeFormat(GetV2Language(),{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+            return Number.isFinite(date.getTime())?dateFormat.format(date):"—";
         };
         for(const row of result.data||[]){
             const tr=document.createElement("tr");
-            for(const value of [row.account_name,format(row.last_login_at),format(row.last_maintenance_at)]){
-                const td=document.createElement("td");td.textContent=value||"—";tr.appendChild(td);
-            }
+            const values=[row.member_name,format(row.last_seen_at),format(row.last_maintenance_at)];
+            const headers=[labels.account,labels.login,labels.maintenance];
+            values.forEach((value,index)=>{
+                const td=document.createElement("td");td.dataset.label=headers[index];
+                if(index===1&&row.last_seen_at&&value!=="—"){
+                    const elapsed=Math.max(0,Date.now()-new Date(row.last_seen_at).getTime());
+                    if(elapsed<86400000){
+                        const unit=elapsed<3600000?"minute":"hour";
+                        const amount=Math.floor(elapsed/(unit==="minute"?60000:3600000));
+                        td.textContent=relative.format(-amount,unit);
+                        const detail=document.createElement("small");detail.className="r4-activity-timestamp";detail.textContent=value;td.appendChild(detail);
+                    }else td.textContent=value;
+                }else td.textContent=value||"—";
+                tr.appendChild(td);
+            });
             body.appendChild(tr);
         }
         notice.textContent="";wrap.hidden=false;history.textContent=labels.history;history.hidden=false;
+        note.textContent=labels.presenceNote||R4PresenceText.en[1];note.hidden=false;
     }catch(error){
         if(current()){console.error("LoadR4Activity failed:",error);notice.textContent=labels.failed;}
     }
@@ -192,3 +228,4 @@ document.addEventListener("DOMContentLoaded",()=>{
     setInterval(()=>{if(!document.hidden)LoadR4Activity();},300000);
 });
 document.addEventListener("sunriseLanguageChanged",LoadR4Activity);
+document.addEventListener("sunriseActivityRecorded",LoadR4Activity);

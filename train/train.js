@@ -6,6 +6,7 @@ const SupabaseClient = window.supabase.createClient(
     SupabaseUrl,
     SupabasePublishableKey
 );
+window.SunrisePresenceClient=SupabaseClient;
 
 let Members = [];
 let CurrentUser = null;

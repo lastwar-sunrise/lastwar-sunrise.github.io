@@ -49,4 +49,5 @@ document.getElementById('autoAll').addEventListener('click',()=>{let changed=0,m
 document.getElementById('savePreview').addEventListener('click',()=>{localStorage.setItem('sunriseTrainPreviewV3',JSON.stringify({week:weekInput.value,data}));document.getElementById('saveStatus').textContent='預覽排班已儲存在此瀏覽器，沒有寫入資料庫。'});
 document.getElementById('resetPreview').addEventListener('click',()=>{localStorage.removeItem('sunriseTrainPreviewV3');data=initialData();render();document.getElementById('saveStatus').textContent='已還原示例排班。'});
 weekInput.addEventListener('change',render);setCurrentWeek();try{const saved=JSON.parse(localStorage.getItem('sunriseTrainPreviewV3'));if(saved?.data){data={...initialData(),...saved.data};if(saved.data.week)weekInput.value=saved.week}}catch{}render();
-</script></body></html>
+</script><script src="../shared/site-activity.js?v=20261220-1"></script>
+</body></html>

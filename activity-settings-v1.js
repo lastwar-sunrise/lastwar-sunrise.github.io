@@ -1,6 +1,7 @@
 "use strict";
 
 const ActivityDb=window.supabase.createClient(SupabaseUrl,SupabasePublishableKey);
+window.SunrisePresenceClient=ActivityDb;
 const $=id=>document.getElementById(id);
 let CurrentUser=null,CurrentProfile=null,CanEdit=false,LoadedTemplate=null;
 

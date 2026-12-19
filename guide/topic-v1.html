@@ -23,4 +23,5 @@ function render(){const l=lang(),u=ui[l],k=key(),base=window.SunriseGuideContent
 document.querySelectorAll(".mode-tab").forEach(b=>b.addEventListener("click",function(){document.querySelectorAll(".mode-tab").forEach(x=>x.classList.remove("active"));this.classList.add("active");document.getElementById("va").classList.toggle("hidden",this.dataset.mode!=="va");document.getElementById("web").classList.toggle("hidden",this.dataset.mode!=="web");document.getElementById("detail").classList.toggle("hidden",this.dataset.mode!=="detail");document.getElementById("sourceSection").classList.toggle("hidden",this.dataset.mode==="va");}));
 document.getElementById("lang").addEventListener("change",function(){localStorage.setItem("sunriseLanguage",this.value);localStorage.setItem("sunriseLanguageChosen","1");render();});render();
 })();
-</script></body></html>
+</script><script src="../shared/site-activity.js?v=20261220-1"></script>
+</body></html>

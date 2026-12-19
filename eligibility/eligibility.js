@@ -5,6 +5,7 @@ const SupabaseClient =
         SupabaseUrl,
         SupabasePublishableKey
     );
+window.SunrisePresenceClient=SupabaseClient;
 
 const SearchInput =
     document.getElementById(

@@ -56,4 +56,5 @@ function render(){const l=current(),t=data[l];document.documentElement.lang=l;do
 function filter(){const q=document.getElementById("search").value.trim().toLowerCase();document.querySelectorAll(".topic").forEach(a=>a.style.display=!q||a.dataset.search.includes(q)?"grid":"none");document.querySelectorAll(".category").forEach(d=>{const any=[...d.querySelectorAll(".topic")].some(a=>a.style.display!=="none");d.style.display=any?"block":"none";if(q&&any)d.open=true;});}
 document.getElementById("lang").addEventListener("change",function(){localStorage.setItem("sunriseLanguage",this.value);localStorage.setItem("sunriseLanguageChosen","1");render();});document.getElementById("search").addEventListener("input",filter);render();
 })();
-</script></body></html>
+</script><script src="../shared/site-activity.js?v=20261220-1"></script>
+</body></html>

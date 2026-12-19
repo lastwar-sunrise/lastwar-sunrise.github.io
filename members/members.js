@@ -5,6 +5,7 @@ const SupabaseClient =
         SupabaseUrl,
         SupabasePublishableKey
     );
+window.SunrisePresenceClient=SupabaseClient;
 
 let CurrentUser = null;
 let CurrentProfile = null;

@@ -5,6 +5,7 @@ const SupabaseClient =
         SupabaseUrl,
         SupabasePublishableKey
     );
+window.SunrisePresenceClient=SupabaseClient;
 
 let HistoryRows = [];
 let HistoryWeeks = [];
