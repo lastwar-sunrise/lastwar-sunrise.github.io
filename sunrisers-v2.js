@@ -127,3 +127,66 @@ function RenderStrategy(){
 
 document.addEventListener("DOMContentLoaded",function(){RenderStrategy();LoadDuty();LoadTrain();});
 document.addEventListener("sunriseLanguageChanged",function(){RenderStrategy();LoadDuty();LoadTrain();});
+
+const R4ActivityLabels={
+    "zh-TW":{title:"R4 活動紀錄",account:"帳號",login:"最後登入",maintenance:"最後維護",zone:"時間皆為 UTC+8",signIn:"請以 R4 / Admin 帳號登入後查看。",link:"前往內務登入",loading:"載入中…",failed:"活動紀錄讀取失敗。",history:"舊資料僅顯示可追溯的維護時間。"},
+    en:{title:"R4 Activity",account:"Account",login:"Last login",maintenance:"Last maintenance",zone:"All times are UTC+8",signIn:"Sign in as R4 or Admin to view.",link:"Go to internal sign in",loading:"Loading…",failed:"Unable to load activity.",history:"Historical maintenance times are shown when attributable records exist."},
+    vi:{title:"Hoạt động R4",account:"Tài khoản",login:"Đăng nhập gần nhất",maintenance:"Chỉnh sửa gần nhất",zone:"Thời gian theo UTC+8",signIn:"Đăng nhập R4 / Admin để xem.",link:"Đăng nhập nội bộ",loading:"Đang tải…",failed:"Không thể tải hoạt động.",history:"Dữ liệu cũ chỉ hiển thị khi xác định được người chỉnh sửa."},
+    ja:{title:"R4 活動記録",account:"アカウント",login:"最終ログイン",maintenance:"最終更新",zone:"時刻はすべて UTC+8",signIn:"R4 / Admin でログインしてください。",link:"内部ログインへ",loading:"読み込み中…",failed:"活動記録を読み込めません。",history:"過去の更新時刻は記録から確認できる場合のみ表示します。"}
+};
+let R4ActivitySequence=0;
+async function LoadR4Activity(){
+    const byId=id=>document.getElementById(id),card=byId("r4ActivityCard");
+    if(!card)return;
+    const seq=++R4ActivitySequence;
+    const labels=R4ActivityLabels[GetV2Language()]||R4ActivityLabels.en;
+    const notice=byId("r4ActivityNotice"),link=byId("r4ActivityLogin"),wrap=byId("r4ActivityWrap"),body=byId("r4ActivityBody"),history=byId("r4ActivityHistory");
+    byId("r4ActivityTitle").textContent=labels.title;
+    byId("r4ActivityZone").textContent=labels.zone;
+    byId("r4AccountHeader").textContent=labels.account;
+    byId("r4LoginHeader").textContent=labels.login;
+    byId("r4MaintenanceHeader").textContent=labels.maintenance;
+    link.textContent=labels.link;
+    body.replaceChildren();wrap.hidden=true;history.hidden=true;link.hidden=true;notice.textContent=labels.loading;
+    const current=()=>seq===R4ActivitySequence;
+    try{
+        const session=await V2Supabase.auth.getSession();
+        if(session.error)throw session.error;
+        if(!current())return;
+        const user=session.data.session&&session.data.session.user;
+        if(!user){notice.textContent=labels.signIn;link.hidden=false;return;}
+        const profile=await V2Supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+        if(profile.error)throw profile.error;
+        if(!current())return;
+        if(!profile.data||!["admin","r4"].includes(profile.data.role)){
+            notice.textContent=labels.signIn;link.hidden=false;return;
+        }
+        const result=await V2Supabase.rpc("get_r4_activity");
+        if(result.error)throw result.error;
+        if(!current())return;
+        const format=value=>{
+            if(!value)return "—";
+            const date=new Date(value);
+            if(!Number.isFinite(date.getTime()))return "—";
+            return new Intl.DateTimeFormat(GetV2Language(),{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+        };
+        for(const row of result.data||[]){
+            const tr=document.createElement("tr");
+            for(const value of [row.account_name,format(row.last_login_at),format(row.last_maintenance_at)]){
+                const td=document.createElement("td");td.textContent=value||"—";tr.appendChild(td);
+            }
+            body.appendChild(tr);
+        }
+        notice.textContent="";wrap.hidden=false;history.textContent=labels.history;history.hidden=false;
+    }catch(error){
+        if(current()){console.error("LoadR4Activity failed:",error);notice.textContent=labels.failed;}
+    }
+}
+document.addEventListener("DOMContentLoaded",()=>{
+    if(!document.getElementById("r4ActivityCard"))return;
+    LoadR4Activity();
+    V2Supabase.auth.onAuthStateChange(()=>{setTimeout(LoadR4Activity,0);});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)LoadR4Activity();});
+    setInterval(()=>{if(!document.hidden)LoadR4Activity();},300000);
+});
+document.addEventListener("sunriseLanguageChanged",LoadR4Activity);
