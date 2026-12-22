@@ -108,8 +108,8 @@ async function getWeekData(){
    state.assignments=Array.from({length:14},(_,i)=>blankAssignment(Math.floor(i/2),i%2));
    state.loaded=true;state.loadedWeekStart=weekStart;state.loading=false;
    render();$("scheduleStatus").textContent=t("noWeek");
-   $("eventLog").textContent=t("noLog");$("restrictionList").textContent=t("noRestriction");
-   return true;
+   await renderLogs();
+   return current();
   }
   const weekId=wr.data.id;
   const [duties,dr,ar]=await Promise.all([
@@ -176,21 +176,17 @@ async function replaceMemberImpl(day,slot){const a=state.assignments[day*2+slot]
 async function renderLogs(){
  const weekId=state.weekId,seq=state.loadSeq;
  const current=()=>weekId===state.weekId&&seq===state.loadSeq;
- if(!weekId){$("eventLog").textContent=t("noLog");$("restrictionList").textContent=t("noRestriction");return}
- const [r,q,activity]=await Promise.all([
-  db.from("train_assignment_events").select("id,member_id,event_type,reason,event_at,actor_id,details").eq("train_week_id",weekId).order("event_at",{ascending:false}).limit(100),
-  db.from("train_member_restrictions").select("member_id,reason,started_at,eligible_again_at,note").gt("eligible_again_at",new Date().toISOString()).order("eligible_again_at"),
-  state.canEdit?db.rpc("get_r4_member_names"):Promise.resolve({data:[]})
+ const [r,q]=await Promise.all([
+  weekId?db.from("train_assignment_events_public").select("id,member_id,event_type,reason,event_at,actor_name,details").eq("train_week_id",weekId).order("event_at",{ascending:false}).limit(100):Promise.resolve({data:[]}),
+  db.from("train_member_restrictions_public").select("member_id,reason,started_at,eligible_again_at").order("eligible_again_at")
  ]);
  if(!current())return;
- const memberNames=new Map((activity.data||[]).map(x=>[String(x.user_id),x.member_name]));
- const actorName=id=>!id?"—":memberNames.get(String(id))||t("unknownActor");
- if(r.error){$("eventLog").textContent=t("noLog")}else{
+ if(r.error){$("eventLog").textContent=t("loadFail");console.error(r.error)}else{
   const rows=r.data||[];
-  $("eventLog").innerHTML=rows.length?"<div class='table-scroll'><table><thead><tr><th>"+t("time")+"</th><th>"+t("member")+"</th><th>"+t("event")+"</th><th>"+t("reason")+"</th><th>"+t("actor")+"</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+escapeHtml(new Date(x.event_at).toLocaleString())+"</td><td>"+escapeHtml((memberName(x.member_id)||"—")+((x.event_type==="replacement"||x.event_type==="swap")&&x.details&&(x.details.replacement_member_id||x.details.swapped_with_member_id)?" → "+(memberName(x.details.replacement_member_id||x.details.swapped_with_member_id)||"—"):""))+"</td><td>"+escapeHtml(t(x.event_type)||x.event_type)+"</td><td>"+escapeHtml(x.reason||"")+"</td><td>"+escapeHtml(actorName(x.actor_id))+"</td></tr>").join("")+"</tbody></table></div>":t("noLog");
+  $("eventLog").innerHTML=rows.length?"<div class='table-scroll'><table><thead><tr><th>"+t("time")+"</th><th>"+t("member")+"</th><th>"+t("event")+"</th><th>"+t("reason")+"</th><th>"+t("actor")+"</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+escapeHtml(new Date(x.event_at).toLocaleString())+"</td><td>"+escapeHtml((memberName(x.member_id)||"—")+((x.event_type==="replacement"||x.event_type==="swap")&&x.details&&(x.details.replacement_member_id||x.details.swapped_with_member_id)?" → "+(memberName(x.details.replacement_member_id||x.details.swapped_with_member_id)||"—"):""))+"</td><td>"+escapeHtml(t(x.event_type)||x.event_type)+"</td><td>"+escapeHtml(x.reason||"")+"</td><td>"+escapeHtml(x.actor_name||"—")+"</td></tr>").join("")+"</tbody></table></div>":t("noLog");
  }
  const rr=q.data||[];
- $("restrictionList").innerHTML=q.error?"":rr.length?"<div class='table-scroll'><table><thead><tr><th>"+t("member")+"</th><th>"+t("reason")+"</th><th>"+t("time")+"</th><th>"+t("until")+"</th></tr></thead><tbody>"+rr.map(x=>"<tr><td>"+escapeHtml(memberName(x.member_id)||x.member_id)+"</td><td>"+escapeHtml(x.reason)+"</td><td>"+escapeHtml(new Date(x.started_at).toLocaleDateString())+"</td><td>"+escapeHtml(new Date(x.eligible_again_at).toLocaleString())+"</td></tr>").join("")+"</tbody></table></div>":t("noRestriction");
+ $("restrictionList").innerHTML=q.error?escapeHtml(t("loadFail")):rr.length?"<div class='table-scroll'><table><thead><tr><th>"+t("member")+"</th><th>"+t("reason")+"</th><th>"+t("time")+"</th><th>"+t("until")+"</th></tr></thead><tbody>"+rr.map(x=>"<tr><td>"+escapeHtml(memberName(x.member_id)||x.member_id)+"</td><td>"+escapeHtml(x.reason)+"</td><td>"+escapeHtml(new Date(x.started_at).toLocaleDateString())+"</td><td>"+escapeHtml(new Date(x.eligible_again_at).toLocaleString())+"</td></tr>").join("")+"</tbody></table></div>":t("noRestriction");
 }
 function memberName(id){const m=member(id);return m?m.game_name:""}
 async function clearWeekRecordsImpl(){if(!state.canClear||!state.weekId)return;const message=t("clearConfirm").replace("{{week}}",state.weekStart);if(!window.confirm(message))return;const b=$("clearWeekV4");b.disabled=true;$("scheduleStatus").textContent=t("load");const r=await db.rpc("clear_train_week_all_records",{p_week_start:state.weekStart});if(r.error){$("scheduleStatus").textContent=t("clearFail")+": "+r.error.message;syncClearWeekButton();return}if(await getWeekData())$("scheduleStatus").textContent=t("clearSuccess");syncClearWeekButton()}
@@ -231,7 +227,7 @@ function init(){
  db.auth.onAuthStateChange(()=>{setTimeout(()=>{
   loadAuth().then(()=>{if(state.loaded){render();renderLogs()}}).catch(console.error);
  },0)});
- document.addEventListener("sunriseLanguageChanged",()=>{initLabels();if(state.loaded)render()});
+ document.addEventListener("sunriseLanguageChanged",()=>{initLabels();if(state.loaded){render();renderLogs()}});
 }
 function initLabels(){$("scheduleRule").textContent=t("weekdayRule");$("timeRule").textContent=t("timeRule");$("timezoneBadge").textContent=t("auto");$("loadWeekV4").textContent=t("load");$("clearWeekV4").textContent=t("clearWeek");$("saveScheduleV4").textContent=t("save");$("weeklyCopyV4").textContent=t("weekly");$("weeklyCopyV4").dataset.baseText=t("weekly");$("eventsTitle").textContent=t("events");$("restrictionTitle").textContent=t("restrictions")}
 document.addEventListener("DOMContentLoaded",init);
